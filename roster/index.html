@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>歷屆戈友會會長與委員</title>
-<meta name="claude:search" content="台大EMBA戈友會第1屆到第14屆的會長與委員名單，每位委員標示所屬戈別、花名、姓名與班級。可輸入戈壁屆數（例如戈15）或花名查詢誰當過委員，也可依屆別或依戈別切換檢視，已有名單的屆別標示已確認，缺資料的屆別標示待補登，並說明如何協助提供名單。版面是米灰底的名冊卡片與表格。">
+<meta name="claude:search" content="台大EMBA戈友會第1屆到第14屆的會長與委員名單，每位委員標示所屬戈別、花名、姓名與班級。可輸入戈壁屆數（例如戈1518）或花名查詢誰當過委員，也可依屆別或依戈別切換檢視，已有名單的屆別標示已確認，缺資料的屆別標示待補登，並說明如何協助提供名單。版面是米灰底的名冊卡片與表格。">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -152,7 +152,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-si
     <h2>查詢：哪些學長姐當過委員</h2>
     <form class="qrow" id="qForm">
       <label for="q" class="sr">輸入戈壁屆數、花名或姓名</label>
-      <input id="q" type="search" placeholder="輸入戈壁屆數，例如：戈15、15、十五；也可以查花名或姓名" autocomplete="off">
+      <input id="q" type="search" placeholder="輸入戈壁屆數，例如：戈9、戈1518、十二；也可以查花名或姓名" autocomplete="off">
       <button class="btn solid" type="submit">查詢</button>
     </form>
     <div class="quick" id="quick"></div>
@@ -295,9 +295,9 @@ function cnNum(s){
 function toGen(raw){
   let s = raw.replace(/\s/g, '').replace(/^第/, '').replace(/^戈壁?/, '').replace(/[屆戈]$/, '');
   let n = /^\d+$/.test(s) ? parseInt(s, 10) : cnNum(s);
-  if (s === '1518') return {g:'戈1518', label:'戈15、戈18'};
+  if (s === '1518' || s === '15/18' || s === '15、18') return {g:'戈1518', label:'戈1518'};
   if (n == null) return null;
-  if (n === 15 || n === 18) return {g:'戈1518', label:'戈' + n, merged:true};
+  if (n === 15 || n === 18) return {g:'戈1518', label:'戈1518'};
   if (n === 16 || n === 17) return {none:true, label:'戈' + n};
   if (n === 21) return {g:'戈21', label:'戈21'};
   return GENS.includes('戈' + n) ? {g:'戈' + n, label:'戈' + n} : {none:true, label:'戈' + n};
@@ -331,7 +331,7 @@ function runQuery(raw){
   if (gen && gen.none) { qres.innerHTML = `<p class="qsum">${esc(gen.label)} 目前沒有委員資料。${gen.label === '戈16' || gen.label === '戈17' ? '戈16、戈17 因疫情未成行。' : ''}</p>`; return; }
   if (gen) {
     const list = collect(g => g === gen.g);
-    const head = gen.merged || gen.g === '戈1518' ? `<p class="note">戈15、戈18 合併推派委員，以下為「戈1518」的委員。</p>` : '';
+    const head = gen.g === '戈1518' ? `<p class="note">戈15 與戈18 合併為戈1518 推派委員，輸入戈1518、戈18 或戈15 都會查到。</p>` : '';
     qres.innerHTML = list.length
       ? `<p class="qsum">${esc(gen.label)} 共有 <b>${list.length}</b> 位學長姐當過會長或委員</p>${head}${renderPeople(list, false)}`
       : `<p class="qsum">${esc(gen.label)} 目前還沒有委員資料${gen.g === '戈21' ? '，第十四屆將由戈21 推派代表' : ''}。</p>`;
@@ -341,9 +341,9 @@ function runQuery(raw){
   const list = collect((g, nick, name) => (nick || '').toLowerCase().includes(kw) || (name || '').includes(raw));
   qres.innerHTML = list.length
     ? `<p class="qsum">找到 <b>${list.length}</b> 位符合「${esc(raw)}」的學長姐</p>${renderPeople(list, true)}`
-    : `<p class="qsum">找不到「${esc(raw)}」。可以輸入戈壁屆數（例如戈15），或花名、姓名的一部分。</p>`;
+    : `<p class="qsum">找不到「${esc(raw)}」。可以輸入戈壁屆數（例如戈1518），或花名、姓名的一部分。</p>`;
 }
-const QUICK = ['戈5','戈6','戈7','戈8','戈9','戈10','戈11','戈12','戈13','戈14','戈15','戈18','戈19','戈20','戈21'];
+const QUICK = ['戈5','戈6','戈7','戈8','戈9','戈10','戈11','戈12','戈13','戈14','戈1518','戈19','戈20','戈21'];
 document.getElementById('quick').innerHTML = QUICK.map(q => `<button type="button" class="qchip" data-q="${q}" aria-pressed="false">${q}</button>`).join('');
 document.getElementById('quick').addEventListener('click', e => { const b = e.target.closest('.qchip'); if (!b) return; qIn.value = b.dataset.q; runQuery(b.dataset.q); });
 document.getElementById('qForm').addEventListener('submit', e => { e.preventDefault(); runQuery(qIn.value); });
