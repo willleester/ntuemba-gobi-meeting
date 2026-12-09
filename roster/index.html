@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>歷屆戈友會會長與委員</title>
-<meta name="claude:search" content="台大EMBA戈友會第1屆到第14屆的會長與委員名單，每位委員標示所屬戈別、花名、姓名與班級。可依屆別或依戈別切換檢視，已有名單的屆別標示已確認，缺資料的屆別標示待補登，並說明如何協助提供名單。版面是米灰底的名冊卡片與表格。">
+<meta name="claude:search" content="台大EMBA戈友會第1屆到第14屆的會長與委員名單，每位委員標示所屬戈別、花名、姓名與班級。可輸入戈壁屆數（例如戈15）或花名查詢誰當過委員，也可依屆別或依戈別切換檢視，已有名單的屆別標示已確認，缺資料的屆別標示待補登，並說明如何協助提供名單。版面是米灰底的名冊卡片與表格。">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,6 +70,23 @@ section{margin-top:44px;display:grid;gap:16px}
 .tpl code{font-size:14.5px;overflow-wrap:anywhere;flex:1 1 260px}
 .btn{font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:7px 16px;cursor:pointer;min-height:40px}
 .btn:hover{background:var(--accent-soft)}
+/* search */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.qrow{display:flex;gap:8px;flex-wrap:wrap}
+.qrow input{flex:1 1 260px;font:inherit;font-size:16px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.qrow input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.btn.solid{background:var(--accent);color:var(--surface);min-height:46px;padding:8px 22px}
+.btn.solid:hover{filter:brightness(1.08);background:var(--accent)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.qchip{font:inherit;font-family:var(--f-num);font-size:14px;font-weight:700;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:36px}
+.qchip:hover,.qchip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.qsum{font-size:15px}
+.qsum b{font-family:var(--f-num);font-size:22px;color:var(--accent);margin:0 2px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.plist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:0}
+.terms{font-size:14px;color:var(--muted)}
+.terms .t{font-family:var(--f-num);font-weight:700;color:var(--ink)}
 /* toggle */
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{font:inherit;font-size:15px;font-weight:700;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:42px}
@@ -127,6 +144,19 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font-si
     </ol>
     <div class="tpl"><code id="tplText">第＿屆｜戈＿｜花名：＿＿｜姓名：＿＿｜班級：＿＿｜職務：＿＿</code><button class="btn" id="copyBtn" type="button">複製格式</button></div>
     <p class="note">空白代表還沒取得資料，不代表當年沒有委員。早期的代表分組可能和現在不同，照當年的實際情況提供即可。</p>
+  </div>
+</section>
+
+<section id="search">
+  <div class="box">
+    <h2>查詢：哪些學長姐當過委員</h2>
+    <form class="qrow" id="qForm">
+      <label for="q" class="sr">輸入戈壁屆數、花名或姓名</label>
+      <input id="q" type="search" placeholder="輸入戈壁屆數，例如：戈15、15、十五；也可以查花名或姓名" autocomplete="off">
+      <button class="btn solid" type="submit">查詢</button>
+    </form>
+    <div class="quick" id="quick"></div>
+    <div id="qres" aria-live="polite"></div>
   </div>
 </section>
 
@@ -251,6 +281,72 @@ document.getElementById('strip').addEventListener('click', e => {
 });
 let saved = 'term'; try { saved = localStorage.getItem('rosterView') || 'term'; } catch(e) {}
 show(saved);
+
+// ---- 查詢 ----
+const CN = {'十':10,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cnNum(s){
+  if (!/^[一二三四五六七八九十]+$/.test(s)) return null;
+  if (s === '十') return 10;
+  if (s.startsWith('十')) return 10 + CN[s[1]];
+  if (s.length === 2 && s[1] === '十') return CN[s[0]] * 10;
+  if (s.length === 3 && s[1] === '十') return CN[s[0]] * 10 + CN[s[2]];
+  return s.length === 1 ? CN[s] : null;
+}
+function toGen(raw){
+  let s = raw.replace(/\s/g, '').replace(/^第/, '').replace(/^戈壁?/, '').replace(/[屆戈]$/, '');
+  let n = /^\d+$/.test(s) ? parseInt(s, 10) : cnNum(s);
+  if (s === '1518') return {g:'戈1518', label:'戈15、戈18'};
+  if (n == null) return null;
+  if (n === 15 || n === 18) return {g:'戈1518', label:'戈' + n, merged:true};
+  if (n === 16 || n === 17) return {none:true, label:'戈' + n};
+  if (n === 21) return {g:'戈21', label:'戈21'};
+  return GENS.includes('戈' + n) ? {g:'戈' + n, label:'戈' + n} : {none:true, label:'戈' + n};
+}
+function collect(match){
+  const map = new Map();
+  TERMS.forEach(t => {
+    const add = (g, nick, name, cls, role) => {
+      if (!match(g, nick, name)) return;
+      const key = name || nick;
+      if (!map.has(key)) map.set(key, {g, nick, name, cls, terms:[]});
+      const p = map.get(key); if (cls && !p.cls) p.cls = cls;
+      if (!p.terms.some(x => x.n === t.n)) p.terms.push({n:t.n, role});
+      else if (role) p.terms.find(x => x.n === t.n).role = role;
+    };
+    if (t.pres[0]) add(t.pres[2], t.pres[0], t.pres[1], t.pres[3], '會長');
+    t.rows.forEach(r => add(r[0], r[1], r[2], r[3], r[4]));
+  });
+  return [...map.values()].sort((a, b) => a.terms[0].n - b.terms[0].n);
+}
+function renderPeople(list, showGen){
+  return `<ul class="plist">${list.map(p => `<li><span>${person(p.nick, p.name, p.cls)}${showGen ? `<span class="cls">${esc(p.g)}</span>` : ''}</span>
+    <span class="terms">${p.terms.map(x => `<span class="t">第${x.n}屆</span>${x.role ? '（' + esc(x.role) + '）' : ''}`).join('、')}</span></li>`).join('')}</ul>`;
+}
+const qres = document.getElementById('qres'), qIn = document.getElementById('q');
+function runQuery(raw){
+  raw = raw.trim();
+  document.querySelectorAll('.qchip').forEach(c => c.setAttribute('aria-pressed', c.dataset.q === raw));
+  if (!raw) { qres.innerHTML = ''; return; }
+  const gen = toGen(raw);
+  if (gen && gen.none) { qres.innerHTML = `<p class="qsum">${esc(gen.label)} 目前沒有委員資料。${gen.label === '戈16' || gen.label === '戈17' ? '戈16、戈17 因疫情未成行。' : ''}</p>`; return; }
+  if (gen) {
+    const list = collect(g => g === gen.g);
+    const head = gen.merged || gen.g === '戈1518' ? `<p class="note">戈15、戈18 合併推派委員，以下為「戈1518」的委員。</p>` : '';
+    qres.innerHTML = list.length
+      ? `<p class="qsum">${esc(gen.label)} 共有 <b>${list.length}</b> 位學長姐當過會長或委員</p>${head}${renderPeople(list, false)}`
+      : `<p class="qsum">${esc(gen.label)} 目前還沒有委員資料${gen.g === '戈21' ? '，第十四屆將由戈21 推派代表' : ''}。</p>`;
+    return;
+  }
+  const kw = raw.toLowerCase();
+  const list = collect((g, nick, name) => (nick || '').toLowerCase().includes(kw) || (name || '').includes(raw));
+  qres.innerHTML = list.length
+    ? `<p class="qsum">找到 <b>${list.length}</b> 位符合「${esc(raw)}」的學長姐</p>${renderPeople(list, true)}`
+    : `<p class="qsum">找不到「${esc(raw)}」。可以輸入戈壁屆數（例如戈15），或花名、姓名的一部分。</p>`;
+}
+const QUICK = ['戈5','戈6','戈7','戈8','戈9','戈10','戈11','戈12','戈13','戈14','戈15','戈18','戈19','戈20','戈21'];
+document.getElementById('quick').innerHTML = QUICK.map(q => `<button type="button" class="qchip" data-q="${q}" aria-pressed="false">${q}</button>`).join('');
+document.getElementById('quick').addEventListener('click', e => { const b = e.target.closest('.qchip'); if (!b) return; qIn.value = b.dataset.q; runQuery(b.dataset.q); });
+document.getElementById('qForm').addEventListener('submit', e => { e.preventDefault(); runQuery(qIn.value); });
 
 document.getElementById('copyBtn').addEventListener('click', async e => {
   const txt = document.getElementById('tplText').textContent;
